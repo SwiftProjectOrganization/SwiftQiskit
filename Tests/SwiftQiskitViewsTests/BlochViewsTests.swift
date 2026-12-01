@@ -38,6 +38,7 @@ struct BlochViewsTests {
 
     @Test("BlochExplorerView instantiates")
     func explorer() {
-        _ = BlochExplorerView().body
+        // Don't read `.body` here: it touches `@State` outside a live view.
+        _ = BlochExplorerView()
     }
 }

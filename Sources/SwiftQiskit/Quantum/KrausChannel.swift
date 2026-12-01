@@ -59,10 +59,9 @@ public extension KrausChannel {
         return DensityMatrix(matrix: accumulated)
     }
 
-    /// Embeds a single-qubit (2×2) channel onto one `qubit` of an n-qubit `rho`, the same
-    /// idiom `CNOTGate.matrix(qubits:control:target:)` uses for a 2×2 gate: each Kraus
-    /// operator is tensored with identity on every other qubit via
-    /// `embedSingleQubitGate`, then applied to the full register.
+    /// Applies a single-qubit (2×2) channel to one `qubit` of an n-qubit `rho`, via
+    /// `DensityMatrix.applyingKraus(_:qubit:)` (the in-place local kernel on ρ), so no
+    /// full-register Kraus operators are built.
     func apply(to rho: DensityMatrix, qubit: Int) -> DensityMatrix {
         precondition(operators[0].rows == 2,
                      "Per-qubit application requires a single-qubit (2×2) channel")

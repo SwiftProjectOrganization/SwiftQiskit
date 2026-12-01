@@ -132,8 +132,8 @@ public struct TensorNetwork {
     /// qubit's value as a spectator. For each fixed setting of the spectator qubits, the
     /// `2^targets.count` amplitudes matching every value of the target qubits are gathered,
     /// multiplied by `tensor`, and scattered back — the same idea
-    /// `QuantumCircuit.embedSingleQubitGate` uses for one qubit, generalized to an arbitrary
-    /// target set without ever building the full embedded matrix.
+    /// as `StateVector.applyLocal`, written independently so the two can check each other,
+    /// without ever building the full embedded matrix.
     private static func apply(_ tensor: Matrix, targets: [Int], totalQubits n: Int, to amplitudes: [Complex]) -> [Complex] {
         guard !targets.isEmpty else {
             precondition(tensor.rows == 1 && tensor.cols == 1, "A leg-less tensor must be a scalar")

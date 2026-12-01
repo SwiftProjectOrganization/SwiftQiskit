@@ -23,10 +23,10 @@ public final class QuantumCircuit {
         let name: String
         /// The gate's own small tensor — 2^qubits.count × 2^qubits.count (or 1×1 for a
         /// leg-less global phase) — in the leg order `qubits` lists, *not* embedded across
-        /// the full register. `matrix` above stays the full 2ⁿ×2ⁿ embedding every existing
-        /// caller (`run()` etc.) uses; `local` is only consumed by `TensorNetwork`, which
-        /// contracts from these small tensors rather than the full matrices, making its
-        /// result an independent check of `run()`.
+        /// the full register. Execution (`run()`, `runDensityMatrix`, `runTrajectories`) applies
+        /// it in place via the local kernels; `TensorNetwork` contracts the same tensor with
+        /// its own gather/scatter code, so agreement with `run()` checks the two kernels
+        /// against each other (not the recorded tensors themselves).
         let local: Matrix
         let register: Int
 
@@ -438,7 +438,9 @@ public extension QuantumCircuit {
 
             var basis = Array(repeating: PauliBasis.z, count: qubits)
             for term in active {
-                for qubit in term.activeQubits { basis[qubit] = term.labels[qubit]! }
+                for qubit in term.activeQubits {
+                    if let label = term.labels[qubit] { basis[qubit] = label }
+                }
             }
             let result = measure(shots: shots, basis: basis, from: finalState)
             total += active.reduce(0.0) { $0 + $1.coefficient * result.parityExpectation(qubits: $1.activeQubits) }
@@ -594,8 +596,8 @@ public extension QuantumCircuit {
 
 }
 /// Embed a single-qubit gate into an n-qubit system at a specific qubit index.
-/// Qubit indexing: 0 = most-significant (leftmost). Internal (not `private`) so
-/// `KrausChannel.apply(to:qubit:)` can reuse the same embedding idiom for a noise channel.
+/// Qubit indexing: 0 = most-significant (leftmost). Internal (not `private`) so tests can
+/// use it as a dense reference for the in-place kernels; execution no longer calls it.
 func embedSingleQubitGate(
     _ gate: Matrix,
     qubits: Int,
@@ -603,16 +605,9 @@ func embedSingleQubitGate(
 ) -> Matrix {
     precondition(target >= 0 && target < qubits, "Target qubit out of range")
 
-    var result: Matrix? = nil
-
-    for i in 0..<qubits {
-        let factor: Matrix = (i == target) ? gate : Matrix.identity(size: 2)
-        if result == nil {
-            result = factor
-        } else {
-            result = result! ⊗ factor
-        }
+    var result = (target == 0) ? gate : Matrix.identity(size: 2)
+    for i in 1..<qubits {
+        result = result ⊗ ((i == target) ? gate : Matrix.identity(size: 2))
     }
-
-    return result!
+    return result
 }

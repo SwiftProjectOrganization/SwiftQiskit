@@ -7,7 +7,7 @@ product you get from `import SwiftQiskit`. The shared, UI-free-Core-preserving
 Learners should start with SwiftQiskitApp and SwiftQiskitPlaygrounds, the primary educational
 components; this document is the library reference both build on.
 
-SwiftQiskit is v0.9.2 — the API is unstable and correctness is prioritized over performance.
+SwiftQiskit is v0.9.3 — the API is unstable and correctness is prioritized over performance.
 Keep this document in sync with the source when the public API changes.
 
 ## Conventions
@@ -339,9 +339,9 @@ func increment(register: [Int], controlledBy control: Int? = nil)
 func decrement(register: [Int], controlledBy control: Int? = nil)
 ```
 
-Single-qubit gates are embedded across the full register via `Matrix.tensor(_:)`
-(the file-private `embedSingleQubitGate`), so calling `h(1)` on a 3-qubit circuit builds and
-applies `I ⊗ H ⊗ I` under the hood.
+Each gate records its small 2ᵏ×2ᵏ tensor, and `run()` applies it in place to the qubits it
+touches (the internal `applyLocal` kernel), so calling `h(1)` on a 3-qubit circuit never builds
+`I ⊗ H ⊗ I`. Only a caller's own full-size `apply(_:)` matrix is applied densely.
 
 `pauliRotation(_:theta:)` applies `exp(-iθ·P/2)` for an arbitrary Pauli string (one character
 per qubit, `I`/`X`/`Y`/`Z` only, indexed the same way as `Ket("01")` — character *i* acts on
